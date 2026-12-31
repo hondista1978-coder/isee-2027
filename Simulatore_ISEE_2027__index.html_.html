@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Simulatore ISEE 2027 - Calcolo Reale e Confronto INPS</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PDF.js (Elaborazione 100% locale nel browser, nessun invio a server esterni) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.75rem);
+    }
+    @media (min-width: 1024px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
+    /* Evita lo zoom automatico di Safari su iPhone quando si tocca un input */
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    /* Nasconde la scrollbar orizzontale sulle tab su iPhone */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    @media print {
+      aside, .no-print, #toast-container {
+        display: none !important;
+      }
+      main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .tab-panel {
+        display: block !important;
+        page-break-inside: avoid;
+        margin-bottom: 1.5rem;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Banner Privacy Discreto -->
+  <div class="bg-emerald-900 text-emerald-50 text-xs sm:text-sm py-2 px-4 text-center no-print flex items-center justify-center gap-2">
+    <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+    </svg>
+    <span><strong>100% Locale e Privato:</strong> tutti i calcoli avvengono nel tuo browser. Nessun dato viene inviato a server esterni.</span>
+  </div>
+
+  <!-- Header Principale -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          €
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">Simulatore ISEE 2027</h1>
+          <p class="text-xs text-slate-500">Dati di riferimento 2025 &bull; Formule DPCM 159/2013 e s.m.i.</p>
+        </div>
+      </div>
+
+      <!-- Riepilogo Rapido Fisso in Alto (Desktop) -->
+      <div class="hidden lg:flex items-center gap-6 bg-slate-50 border border-slate-200 rounded-xl px-4 py-1.5">
+        <div class="text-right">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">ISR</div>
+          <div id="top-isr" class="text-sm font-bold text-slate-800">0,00 €</div>
+        </div>
+        <div class="w-px h-7 bg-slate-200"></div>
+        <div class="text-right">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">ISP</div>
+          <div id="top-isp" class="text-sm font-bold text-slate-800">0,00 €</div>
+        </div>
+        <div class="w-px h-7 bg-slate-200"></div>
+        <div class="text-right">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Scala (SE)</div>
+          <div id="top-se" class="text-sm font-bold text-slate-800">1,00</div>
+        </div>
+        <div class="w-px h-7 bg-slate-200"></div>
+        <div class="text-right">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-blue-700">ISEE Calcolato</div>
+          <div id="top-isee" class="text-base font-extrabold text-blue-700">0,00 €</div>
+        </div>
+      </div>
+
+      <!-- Badge ISEE Compatto (Mobile / iPhone) -->
+      <div class="flex lg:hidden items-center bg-blue-50 border border-blue-200 rounded-xl px-3 py-1">
+        <div class="text-right">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-blue-700">ISEE</div>
+          <div id="top-isee-mob" class="text-sm font-extrabold text-blue-900 leading-tight">0,00 €</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Principale -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6 flex-1">
+
+    <!-- Navigazione Laterale (Tab) -->
+    <aside class="w-full lg:w-64 shrink-0 no-print">
+      <nav class="bg-white border border-slate-200 rounded-2xl p-2 shadow-sm lg:sticky lg:top-24 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+        <button data-tab="storico" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-indigo-100 text-indigo-700">↺</span>
+          <span>Storico DSU (2026)</span>
+        </button>
+        <div class="hidden lg:block my-1 border-t border-slate-100"></div>
+        <button data-tab="nucleo" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-blue-100 text-blue-700">1</span>
+          <span>Nucleo &amp; Scala (SE)</span>
+        </button>
+        <button data-tab="isr" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-100 text-slate-600">2</span>
+          <span>ISR &ndash; Redditi e Spese</span>
+        </button>
+        <button data-tab="mobiliare" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-100 text-slate-600">3</span>
+          <span>ISP &ndash; Mobiliare</span>
+        </button>
+        <button data-tab="immobiliare" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-100 text-slate-600">4</span>
+          <span>ISP &ndash; Immobiliare</span>
+        </button>
+        <button data-tab="riepilogo" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-slate-100 text-slate-600">5</span>
+          <span>Riepilogo &amp; INPS</span>
+        </button>
+        <div class="hidden lg:block my-2 border-t border-slate-100"></div>
+        <button data-tab="parametri" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left transition whitespace-nowrap">
+          <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold bg-amber-100 text-amber-800">⚙</span>
+          <span>Parametri 2027</span>
+        </button>
+      </nav>
+
+      <!-- Azioni Rapide Laterali -->
+      <div class="mt-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2 hidden lg:block">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Gestione Dati Locale</div>
+        <button id="btn-save-side" class="w-full py-2 px-3 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2">
+          <span>Salva nel Browser</span>
+        </button>
+        <button id="btn-export-side" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl transition">
+          Esporta JSON
+        </button>
+        <label class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl transition flex items-center justify-center cursor-pointer">
+          <span>Importa JSON</span>
+          <input type="file" id="input-import-side" accept=".json" class="hidden">
+        </label>
+        <button id="btn-reset-side" class="w-full py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold rounded-xl transition">
+          Ripristina Dati
+        </button>
+      </div>
+    </aside>
+
+    <!-- Contenuto Schede -->
+    <main class="flex-1 min-w-0 space-y-6">
+
+      <!-- TAB 0: STORICO DSU (2026) & CARICAMENTO DOCUMENTO PDF -->
+      <section id="tab-storico" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Storico DSU (2026) &ndash; Carica Documento</h2>
+            <p class="text-sm text-slate-500 mt-1">Carica il PDF dell'attestazione ISEE/DSU 2026 dal tuo PC per estrarre i dati in locale e usarli come base per il 2027.</p>
+          </div>
+          <button id="btn-usa-base-2027" class="py-2.5 px-4 bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+            <span>Usa come base per ISEE 2027</span>
+          </button>
+        </div>
+
+        <!-- Area Drag & Drop Caricamento Documento -->
+        <div id="pdf-dropzone" class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-2xl p-6 sm:p-8 text-center transition cursor-pointer mb-6">
+          <input type="file" id="pdf-file-input" accept=".pdf,.txt,.json,image/*" class="hidden">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Carica Documento ISEE / DSU (PDF o Immagine)</h3>
+          <p class="text-sm text-slate-600 mt-1">Trascina qui il file oppure <span class="text-indigo-700 font-semibold underline">sfoglia dal tuo PC</span> (supporta PDF testuali, .txt e .json)</p>
+          <p class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5 mt-3">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            Elaborazione 100% locale nel browser: il documento non viene mai caricato su server esterni.
+          </p>
+        </div>
+
+        <!-- Stato Elaborazione / Avviso -->
+        <div id="pdf-parse-status" class="hidden mb-6 p-4 rounded-xl border text-sm"></div>
+
+        <!-- Riepilogo Visivo Dati Estratti dal PDF -->
+        <div id="pdf-parsed-preview" class="hidden mb-6 border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+            <span class="text-sm font-bold">Riepilogo estrazione dal documento</span>
+            <span id="pdf-filename-badge" class="text-xs text-slate-300 font-mono"></span>
+          </div>
+          <div id="pdf-parsed-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50"></div>
+        </div>
+
+        <!-- Campi Storico DSU 2026 (Modificabili / Salvati in localStorage) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label for="st-protocollo" class="block text-xs font-bold uppercase text-slate-600 mb-1">Protocollo / Data DSU 2026</label>
+            <input type="text" id="st-protocollo" placeholder="es. INPS-ISEE-2026-..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-componenti" class="block text-xs font-bold uppercase text-slate-600 mb-1">Componenti Nucleo (2026)</label>
+            <input type="number" id="st-componenti" min="1" max="15" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-se" class="block text-xs font-bold uppercase text-slate-600 mb-1">Scala di Equivalenza (SE 2026)</label>
+            <input type="number" id="st-se" min="1" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-isr" class="block text-xs font-bold uppercase text-slate-600 mb-1">ISR 2026 (€)</label>
+            <input type="number" id="st-isr" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-isp" class="block text-xs font-bold uppercase text-slate-600 mb-1">ISP 2026 (€)</label>
+            <input type="number" id="st-isp" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-isee" class="block text-xs font-bold uppercase text-indigo-700 mb-1">ISEE Ordinario 2026 (€)</label>
+            <input type="number" id="st-isee" min="0" step="0.01" class="w-full rounded-xl border border-indigo-300 bg-indigo-50/40 px-3 py-2 text-sm font-mono font-extrabold text-indigo-900 focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-mob" class="block text-xs font-bold uppercase text-slate-600 mb-1">Patrimonio Mobiliare 2026 (€)</label>
+            <input type="number" id="st-mob" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div>
+            <label for="st-imm" class="block text-xs font-bold uppercase text-slate-600 mb-1">Patrimonio Immobiliare 2026 (€)</label>
+            <input type="number" id="st-imm" min="0" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+          </div>
+          <div class="flex items-end">
+            <button id="btn-save-storico" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition">
+              Salva Storico 2026
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <strong>Nota:</strong> I dati estratti dal PDF e salvati qui vengono conservati in locale nel browser. Cliccando su <em>"Usa come base per ISEE 2027"</em> verranno precompilati numero componenti, reddito ISR di riferimento e patrimoni (da aggiornare poi con i dati effettivi dell'anno 2025).
+        </div>
+      </section>
+
+      <!-- TAB 1: NUCLEO FAMILIARE & SCALA DI EQUIVALENZA -->
+      <section id="tab-nucleo" class="tab-panel bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">1. Nucleo Familiare &amp; Scala di Equivalenza</h2>
+            <p class="text-sm text-slate-500 mt-1">Configura la composizione del nucleo familiare per determinare il divisore ufficiale (SE).</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-right">
+            <div class="text-xs font-semibold text-blue-700 uppercase">Scala di Equivalenza (SE)</div>
+            <div id="badge-se" class="text-2xl font-extrabold text-blue-900">1,00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label for="num-componenti" class="block text-sm font-semibold text-slate-700">Numero di componenti del nucleo familiare</label>
+            <select id="num-componenti" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+              <option value="1">1 componente (base 1,00)</option>
+              <option value="2">2 componenti (base 1,57)</option>
+              <option value="3">3 componenti (base 2,04)</option>
+              <option value="4">4 componenti (base 2,46)</option>
+              <option value="5">5 componenti (base 2,85)</option>
+              <option value="6">6 componenti (base 3,20)</option>
+              <option value="7">7 componenti (base 3,55)</option>
+              <option value="8">8 componenti (base 3,90)</option>
+              <option value="9">9 componenti (base 4,25)</option>
+              <option value="10">10 componenti (base 4,60)</option>
+            </select>
+            <p class="text-xs text-slate-500">Per ogni componente oltre il quinto si aggiunge +0,35 alla scala base.</p>
+          </div>
+
+          <div class="space-y-2">
+            <label for="num-figli" class="block text-sm font-semibold text-slate-700">Numero totale di figli conviventi (inclusi maggiorenni a carico)</label>
+            <input type="number" id="num-figli" min="0" max="15" step="1" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none">
+            <p class="text-xs text-slate-500">Maggiorazioni automatiche: +0,20 (3 figli), +0,35 (4 figli), +0,50 (5+ figli). Influisce anche sulle franchigie.</p>
+          </div>
+        </div>
+
+        <div class="mt-6 space-y-4">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Maggiorazioni Ufficiali DPCM 159/2013</h3>
+
+          <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" id="chk-genitori-lavoratori" class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Genitori lavoratori / nucleo monogenitoriale con minorenni (+0,20)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Spunta se nel nucleo sono presenti figli minorenni e entrambi i genitori (o l'unico genitore presente) hanno svolto attività di lavoro o impresa per almeno 6 mesi nel 2025.</div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" id="chk-minore-3-anni" class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Presenza di almeno un figlio minore di 3 anni (+0,20 o +0,30 se in nucleo con requisiti)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Nota: la maggiorazione aggiuntiva per figli sotto i 3 anni si applica solo se prevista dalla casistica specifica (l'importo è personalizzabile nella scheda Parametri 2027).</div>
+            </div>
+          </label>
+
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-semibold text-slate-900">Componenti con disabilità (media, grave o non autosufficienza)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Per ogni componente con disabilità è applicata la maggiorazione +0,50 (come da normativa vigente D.L. 4/2019).</div>
+            </div>
+            <input type="number" id="num-disabili" min="0" max="10" step="1" value="0" class="w-24 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-center bg-white focus:ring-2 focus:ring-blue-600 outline-none">
+          </div>
+        </div>
+
+        <div class="mt-6 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Dettaglio calcolo Scala di Equivalenza</div>
+          <div id="detail-se" class="text-sm text-slate-700 space-y-1"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ISR - REDDITI E SPESE -->
+      <section id="tab-isr" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">2. ISR &ndash; Redditi e Spese (Anno 2025)</h2>
+            <p class="text-sm text-slate-500 mt-1">Somma dei redditi del nucleo al netto delle franchigie e delle spese deducibili ammesse.</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-right">
+            <div class="text-xs font-semibold text-blue-700 uppercase">ISR Calcolato</div>
+            <div id="badge-isr" class="text-2xl font-extrabold text-blue-900">0,00 €</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              Redditi del Nucleo (2025)
+            </h3>
+
+            <div>
+              <label for="red-irpef" class="block text-sm font-semibold text-slate-700 mb-1">Reddito complessivo ai fini IRPEF (€)</label>
+              <input type="number" id="red-irpef" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+              <p class="text-xs text-slate-500 mt-1">Da CU / Modello 730 / Redditi PF 2026 (redditi 2025).</p>
+            </div>
+
+            <div>
+              <label for="red-dipendente" class="block text-sm font-semibold text-slate-700 mb-1">Di cui: Redditi da lavoro dipendente / assimilati (€)</label>
+              <input type="number" id="red-dipendente" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+              <p class="text-xs text-emerald-700 mt-1">Franchigia automatica applicata (20% fino al max): <strong id="calc-fran-dip">0,00 €</strong></p>
+            </div>
+
+            <div>
+              <label for="red-pensione" class="block text-sm font-semibold text-slate-700 mb-1">Di cui: Redditi da pensione / trattamenti pensionistici (€)</label>
+              <input type="number" id="red-pensione" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+              <p class="text-xs text-emerald-700 mt-1">Franchigia automatica applicata (20% fino al max): <strong id="calc-fran-pen">0,00 €</strong></p>
+            </div>
+
+            <div>
+              <label for="red-altri" class="block text-sm font-semibold text-slate-700 mb-1">Altri redditi esenti IRPEF e trattamenti assistenziali (€)</label>
+              <input type="number" id="red-altri" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+              <p class="text-xs text-slate-500 mt-1">Assegni, borse di studio, redditi esteri non inclusi in IRPEF, ecc.</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-700">Rendimento figurativo patrimonio mobiliare</div>
+                <div class="text-xs text-slate-500">Calcolato automaticamente sul mobiliare netto al tasso BTP 10Y impostato.</div>
+              </div>
+              <div id="calc-rendimento-fig" class="text-sm font-bold text-slate-900">0,00 €</div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              Spese Deducibili / Detraibili (2025)
+            </h3>
+
+            <div>
+              <label for="spese-affitto" class="block text-sm font-semibold text-slate-700 mb-1">Canone annuo di locazione casa di abitazione (€)</label>
+              <input type="number" id="spese-affitto" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+              <p class="text-xs text-slate-500 mt-1">Detrazione ammessa (con massimale e incremento figli): <strong id="calc-affitto-ammesso" class="text-emerald-700">0,00 €</strong></p>
+            </div>
+
+            <div>
+              <label for="spese-mantenimento" class="block text-sm font-semibold text-slate-700 mb-1">Assegni periodici corrisposti al coniuge / figli (€)</label>
+              <input type="number" id="spese-mantenimento" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+
+            <div>
+              <label for="spese-disabilita" class="block text-sm font-semibold text-slate-700 mb-1">Spese disabilità / non autosufficienza / badanti (€)</label>
+              <input type="number" id="spese-disabilita" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+
+            <div>
+              <label for="spese-altre" class="block text-sm font-semibold text-slate-700 mb-1">Altre detrazioni previste dalla normativa (€)</label>
+              <input type="number" id="spese-altre" min="0" step="0.01" value="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+              <div class="text-xs font-bold text-emerald-900">Totale deduzioni e franchigie ISR</div>
+              <div id="calc-tot-deduzioni-isr" class="text-sm font-extrabold text-emerald-900">0,00 €</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ISP - PATRIMONIO MOBILIARE -->
+      <section id="tab-mobiliare" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">3. ISP &ndash; Patrimonio Mobiliare (Anno 2025)</h2>
+            <p class="text-sm text-slate-500 mt-1">Conti correnti, depositi, libretti, carte con IBAN, investimenti e Titoli di Stato/BFP esclusi fino a 50.000€.</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-right">
+            <div class="text-xs font-semibold text-blue-700 uppercase">Mobiliare Netto ISP</div>
+            <div id="badge-mob-netto" class="text-2xl font-extrabold text-blue-900">0,00 €</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk-incremento-immob" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+            <span>Nel 2025 c'è stato un incremento del patrimonio immobiliare/mobiliare superiore alla differenza (usa sempre il <strong>Saldo 31/12</strong>)</span>
+          </label>
+          <button id="btn-add-mob" class="py-2 px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition flex items-center gap-1.5">
+            <span>+ Aggiungi Rapporto</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-3">Descrizione</th>
+                <th class="px-3 py-3">Tipo</th>
+                <th class="px-3 py-3 text-right w-24">Quota %</th>
+                <th class="px-3 py-3 text-right w-36">Saldo 31/12 (€)</th>
+                <th class="px-3 py-3 text-right w-36">Giacenza Media (€)</th>
+                <th class="px-3 py-3 text-center w-16">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-mob" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500 font-semibold">Valore Lordo (Maggiore Saldo/GM)</div>
+            <div id="mob-lordo" class="text-base font-bold text-slate-900 mt-0.5">0,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-semibold">Esclusione BTP/BFP (max <span id="lbl-max-btp">50.000</span>€)</div>
+            <div id="mob-esclusione-btp" class="text-base font-bold text-emerald-900 mt-0.5">0,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-semibold">Franchigia Mobiliare Nucleo</div>
+            <div id="mob-franchigia" class="text-base font-bold text-emerald-900 mt-0.5">6.000,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <div class="text-xs text-blue-700 font-semibold">Mobiliare Netto Rilevante</div>
+            <div id="mob-netto" class="text-base font-extrabold text-blue-900 mt-0.5">0,00 €</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ISP - PATRIMONIO IMMOBILIARE -->
+      <section id="tab-immobiliare" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">4. ISP &ndash; Patrimonio Immobiliare (Anno 2025)</h2>
+            <p class="text-sm text-slate-500 mt-1">Valori ai fini IMU meno mutuo residuo al 31/12/2025, con franchigia automatica sulla prima casa.</p>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-right">
+            <div class="text-xs font-semibold text-blue-700 uppercase">Immobiliare Netto ISP</div>
+            <div id="badge-imm-netto" class="text-2xl font-extrabold text-blue-900">0,00 €</div>
+          </div>
+        </div>
+
+        <div class="flex justify-end mb-4">
+          <button id="btn-add-imm" class="py-2 px-4 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl transition flex items-center gap-1.5">
+            <span>+ Aggiungi Immobile</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-3 py-3">Descrizione</th>
+                <th class="px-3 py-3">Categoria</th>
+                <th class="px-3 py-3 text-right w-36">Valore IMU (€)</th>
+                <th class="px-3 py-3 text-right w-24">Quota %</th>
+                <th class="px-3 py-3 text-right w-36">Mutuo Residuo (€)</th>
+                <th class="px-3 py-3 text-center w-16">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-imm" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500 font-semibold">Valore Netto Prima Casa (pre-fran.)</div>
+            <div id="imm-casa-lorda" class="text-base font-bold text-slate-900 mt-0.5">0,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-semibold">Franchigia Prima Casa Applicata</div>
+            <div id="imm-franchigia-casa" class="text-base font-bold text-emerald-900 mt-0.5">52.500,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500 font-semibold">Altri Immobili e Terreni Netti</div>
+            <div id="imm-altri-netti" class="text-base font-bold text-slate-900 mt-0.5">0,00 €</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <div class="text-xs text-blue-700 font-semibold">Totale Immobiliare Rilevante</div>
+            <div id="imm-netto" class="text-base font-extrabold text-blue-900 mt-0.5">0,00 €</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RIEPILOGO & CONFRONTO INPS -->
+      <section id="tab-riepilogo" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">5. Riepilogo &amp; Confronto con DSU INPS</h2>
+            <p class="text-sm text-slate-500 mt-1">Verifica ogni passaggio della formula ufficiale e confronta i risultati con la tua attestazione INPS.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button onclick="window.print()" class="py-2 px-3.5 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition">
+              Stampa / PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">ISR</div>
+            <div id="sum-isr" class="text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
+            <div class="text-[11px] text-slate-500 mt-1">Redditi &minus; Deduzioni</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">ISP</div>
+            <div id="sum-isp" class="text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
+            <div class="text-[11px] text-slate-500 mt-1">Mob. + Imm. netti</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">ISE</div>
+            <div id="sum-ise" class="text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
+            <div class="text-[11px] text-slate-500 mt-1">ISR + (20% &times; ISP)</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold uppercase text-slate-500">Scala (SE)</div>
+            <div id="sum-se" class="text-xl font-extrabold text-slate-900 mt-1">1,00</div>
+            <div class="text-[11px] text-slate-500 mt-1">Divisore nucleo</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-blue-700 text-white shadow-sm">
+            <div class="text-xs font-bold uppercase text-blue-100">ISEE Ordinario</div>
+            <div id="sum-isee" class="text-2xl font-extrabold mt-1">0,00 €</div>
+            <div class="text-[11px] text-blue-100 mt-1">ISE &divide; SE</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 mb-8">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Formula Ufficiale Espansa</h3>
+          <div id="formula-espansa" class="text-sm font-mono text-slate-800 leading-relaxed"></div>
+        </div>
+
+        <div class="border border-indigo-200 rounded-2xl overflow-hidden mb-8">
+          <div class="bg-indigo-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">Confronto Storico: ISEE 2026 (Anno Precedente) vs ISEE 2027 (Calcolato)</h3>
+            <span class="text-xs text-indigo-200">Basato sui dati salvati nella scheda Storico DSU (2026)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-indigo-50/60 text-xs uppercase text-indigo-900 border-b border-indigo-100">
+                <tr>
+                  <th class="px-4 py-2.5">Indicatore</th>
+                  <th class="px-4 py-2.5 text-right">ISEE 2026 (Storico)</th>
+                  <th class="px-4 py-2.5 text-right">ISEE 2027 (Calcolato)</th>
+                  <th class="px-4 py-2.5 text-right">Variazione (€)</th>
+                  <th class="px-4 py-2.5 text-right">Variazione (%)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-confronto-2627" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+            <h3 class="text-sm font-bold">Confronto Diretto con Attestazione DSU INPS</h3>
+            <span class="text-xs text-slate-300">Inserisci i valori ufficiali INPS per vedere lo scostamento</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Indicatore</th>
+                  <th class="px-4 py-3 text-right">Tuo Calcolo</th>
+                  <th class="px-4 py-3 text-right w-48">Valore INPS (opzionale)</th>
+                  <th class="px-4 py-3 text-right">Differenza (Tuo &minus; INPS)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-slate-800">ISR (Reddituale)</td>
+                  <td class="px-4 py-3 text-right font-mono" id="cmp-calc-isr">0,00 €</td>
+                  <td class="px-4 py-2 text-right"><input type="number" step="0.01" id="inps-isr" placeholder="es. 18500.00" class="w-full text-right rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 outline-none"></td>
+                  <td class="px-4 py-3 text-right font-bold font-mono" id="cmp-diff-isr">&mdash;</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-slate-800">ISP (Patrimoniale)</td>
+                  <td class="px-4 py-3 text-right font-mono" id="cmp-calc-isp">0,00 €</td>
+                  <td class="px-4 py-2 text-right"><input type="number" step="0.01" id="inps-isp" placeholder="es. 12000.00" class="w-full text-right rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 outline-none"></td>
+                  <td class="px-4 py-3 text-right font-bold font-mono" id="cmp-diff-isp">&mdash;</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-slate-800">Scala di Equivalenza (SE)</td>
+                  <td class="px-4 py-3 text-right font-mono" id="cmp-calc-se">1,00</td>
+                  <td class="px-4 py-2 text-right"><input type="number" step="0.01" id="inps-se" placeholder="es. 2.04" class="w-full text-right rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-600 outline-none"></td>
+                  <td class="px-4 py-3 text-right font-bold font-mono" id="cmp-diff-se">&mdash;</td>
+                </tr>
+                <tr class="bg-blue-50/50">
+                  <td class="px-4 py-3 font-bold text-blue-900">ISEE Ordinario Finale</td>
+                  <td class="px-4 py-3 text-right font-extrabold font-mono text-blue-900" id="cmp-calc-isee">0,00 €</td>
+                  <td class="px-4 py-2 text-right"><input type="number" step="0.01" id="inps-isee" placeholder="es. 10245.10" class="w-full text-right rounded-lg border border-blue-300 px-2.5 py-1.5 text-sm font-mono font-bold focus:ring-2 focus:ring-blue-600 outline-none"></td>
+                  <td class="px-4 py-3 text-right font-extrabold font-mono" id="cmp-diff-isee">&mdash;</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap gap-3 lg:hidden no-print">
+          <button id="btn-save-mob" class="py-2.5 px-4 bg-blue-700 text-white text-sm font-semibold rounded-xl">Salva nel Browser</button>
+          <button id="btn-export-mob" class="py-2.5 px-4 bg-slate-100 text-slate-800 text-sm font-semibold rounded-xl">Esporta JSON</button>
+          <button id="btn-reset-mob" class="py-2.5 px-4 bg-rose-50 text-rose-700 text-sm font-semibold rounded-xl">Ripristina Dati</button>
+        </div>
+      </section>
+
+      <!-- TAB 6: PARAMETRI NORMATIVI 2027 -->
+      <section id="tab-parametri" class="tab-panel hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">6. Parametri Normativi 2027 (Modificabili)</h2>
+            <p class="text-sm text-slate-500 mt-1">Se la Legge di Bilancio 2027 o la circolare INPS aggiornano qualche soglia, modificala qui: ogni calcolo si aggiorna all'istante.</p>
+          </div>
+          <button id="btn-reset-params" class="py-2 px-4 bg-amber-100 hover:bg-amber-200 text-amber-900 text-sm font-semibold rounded-xl transition">
+            Ripristina valori DPCM 159/2013 vigenti
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div>
+            <label for="param-aliquota-isp" class="block text-xs font-bold uppercase text-slate-600 mb-1">Aliquota ISP (%) su ISE</label>
+            <input type="number" step="0.1" id="param-aliquota-isp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-esclusione-btp" class="block text-xs font-bold uppercase text-slate-600 mb-1">Esclusione Titoli Stato / BFP (€)</label>
+            <input type="number" step="100" id="param-esclusione-btp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-mob-base" class="block text-xs font-bold uppercase text-slate-600 mb-1">Franchigia Mobiliare Base (€)</label>
+            <input type="number" step="100" id="param-fran-mob-base" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-mob-comp" class="block text-xs font-bold uppercase text-slate-600 mb-1">Increm. Mob. per Componente (€)</label>
+            <input type="number" step="100" id="param-fran-mob-comp" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-mob-max" class="block text-xs font-bold uppercase text-slate-600 mb-1">Max Franchigia Mobiliare Base (€)</label>
+            <input type="number" step="100" id="param-fran-mob-max" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-mob-figlio" class="block text-xs font-bold uppercase text-slate-600 mb-1">Increm. Mob. per Figlio &gt;2 (€)</label>
+            <input type="number" step="100" id="param-fran-mob-figlio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-casa" class="block text-xs font-bold uppercase text-slate-600 mb-1">Franchigia Prima Casa (€)</label>
+            <input type="number" step="500" id="param-fran-casa" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-fran-casa-figlio" class="block text-xs font-bold uppercase text-slate-600 mb-1">Increm. Casa per Figlio &gt;2 (€)</label>
+            <input type="number" step="100" id="param-fran-casa-figlio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-max-affitto" class="block text-xs font-bold uppercase text-slate-600 mb-1">Massimale Canone Affitto (€)</label>
+            <input type="number" step="100" id="param-max-affitto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-affitto-figlio" class="block text-xs font-bold uppercase text-slate-600 mb-1">Increm. Affitto per Figlio &gt;2 (€)</label>
+            <input type="number" step="50" id="param-affitto-figlio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-max-dip" class="block text-xs font-bold uppercase text-slate-600 mb-1">Max Franchigia Lavoro Dip. (€)</label>
+            <input type="number" step="100" id="param-max-dip" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-max-pen" class="block text-xs font-bold uppercase text-slate-600 mb-1">Max Franchigia Pensione (€)</label>
+            <input type="number" step="50" id="param-max-pen" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-tasso-fig" class="block text-xs font-bold uppercase text-slate-600 mb-1">Tasso Rendimento Figurativo (%)</label>
+            <input type="number" step="0.01" id="param-tasso-fig" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-magg-minore3" class="block text-xs font-bold uppercase text-slate-600 mb-1">Maggiorazione Figlio &lt;3 anni</label>
+            <input type="number" step="0.05" id="param-magg-minore3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+          <div>
+            <label for="param-magg-disabile" class="block text-xs font-bold uppercase text-slate-600 mb-1">Maggiorazione per Disabile</label>
+            <input type="number" step="0.05" id="param-magg-disabile" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono font-bold">
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Barra di Navigazione Fissa in Basso (ottimizzata per iPhone / Mobile) -->
+  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 pt-2.5 no-print lg:hidden" style="padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.625rem);">
+    <div class="flex items-center justify-between gap-2 max-w-lg mx-auto">
+      <button id="btn-nav-prev" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-800 text-sm font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-40 disabled:pointer-events-none">
+        <span>←</span>
+        <span>Indietro</span>
+      </button>
+      <div id="nav-step-indicator" class="px-2.5 text-xs font-extrabold text-slate-500 whitespace-nowrap">2 / 7</div>
+      <button id="btn-nav-next" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-blue-700 active:bg-blue-800 text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition disabled:opacity-40 disabled:pointer-events-none">
+        <span>Avanti</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notifiche -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    const DEFAULT_PARAMS = {
+      aliquotaIsp: 20,
+      esclusioneBtp: 50000,
+      franMobBase: 6000,
+      franMobComp: 2000,
+      franMobMax: 10000,
+      franMobFiglio: 1000,
+      franCasa: 52500,
+      franCasaFiglio: 2500,
+      maxAffitto: 7000,
+      affittoFiglio: 500,
+      maxDip: 3000,
+      maxPen: 1000,
+      tassoFig: 3.85,
+      maggMinore3: 0.20,
+      maggDisabile: 0.50
+    };
+
+    const STORAGE_KEY = 'simulatore_isee_2027_v1';
+    let lastCalc = { isr: 0, mobNetto: 0, immNetto: 0, isp: 0, ise: 0, seTot: 1, isee: 0 };
+
+    let state = {
+      params: { ...DEFAULT_PARAMS },
+      storico2026: {
+        protocollo: '',
+        componenti: 1,
+        se: 1.00,
+        isr: 0,
+        isp: 0,
+        isee: 0,
+        mob: 0,
+        imm: 0
+      },
+      nucleo: {
+        componenti: 1,
+        figli: 0,
+        genitoriLavoratori: false,
+        minore3Anni: false,
+        disabili: 0
+      },
+      isr: {
+        irpef: 0,
+        dipendente: 0,
+        pensione: 0,
+        altri: 0,
+        affitto: 0,
+    const TAB_ORDER = ['storico', 'nucleo', 'isr', 'mobiliare', 'immobiliare', 'riepilogo', 'parametri'];
+    let currentTabId = 'nucleo';
+
+    function switchTab(tabId) {
+      currentTabId = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('bg-blue-50', active);
+        btn.classList.toggle('text-blue-800', active);
+        btn.classList.toggle('text-slate-700', !active);
+        btn.classList.toggle('hover:bg-slate-50', !active);
+        if (active && window.innerWidth < 1024) {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+
+      const idx = TAB_ORDER.indexOf(tabId);
+      const prevBtn = document.getElementById('btn-nav-prev');
+      const nextBtn = document.getElementById('btn-nav-next');
+      const indicator = document.getElementById('nav-step-indicator');
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx === -1 || idx >= TAB_ORDER.length - 1;
+      if (indicator) indicator.textContent = `${idx + 1} / ${TAB_ORDER.length}`;
+
+      if (window.innerWidth < 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    const btnNavPrev = document.getElementById('btn-nav-prev');
+    const btnNavNext = document.getElementById('btn-nav-next');
+    if (btnNavPrev) {
+      btnNavPrev.addEventListener('click', () => {
+        const idx = TAB_ORDER.indexOf(currentTabId);
+        if (idx > 0) switchTab(TAB_ORDER[idx - 1]);
+      });
+    }
+    if (btnNavNext) {
+      btnNavNext.addEventListener('click', () => {
+        const idx = TAB_ORDER.indexOf(currentTabId);
+        if (idx >= 0 && idx < TAB_ORDER.length - 1) switchTab(TAB_ORDER[idx + 1]);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function getBaseScala(n) {
+      const map = { 1: 1.00, 2: 1.57, 3: 2.04, 4: 2.46, 5: 2.85 };
+      if (n <= 5) return map[n] || 1.00;
+      return 2.85 + (n - 5) * 0.35;
+    }
+
+    function renderMobiliareTable() {
+      const tbody = document.getElementById('tbody-mob');
+      tbody.innerHTML = '';
+      if (state.mobiliare.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Nessun rapporto inserito. Clicca su "+ Aggiungi Rapporto".</td></tr>`;
+        return;
+      }
+      state.mobiliare.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="px-3 py-2"><input type="text" value="${row.desc}" data-mob-idx="${idx}" data-field="desc" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2">
+            <select data-mob-idx="${idx}" data-field="tipo" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="ordinario" ${row.tipo === 'ordinario' ? 'selected' : ''}>Conto / Deposito / Invest.</option>
+              <option value="btp" ${row.tipo === 'btp' ? 'selected' : ''}>Titoli Stato / BFP / Libretto</option>
+            </select>
+          </td>
+          <td class="px-3 py-2"><input type="number" min="0" max="100" step="0.01" value="${row.quota}" data-mob-idx="${idx}" data-field="quota" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2"><input type="number" min="0" step="0.01" value="${row.saldo}" data-mob-idx="${idx}" data-field="saldo" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2"><input type="number" min="0" step="0.01" value="${row.gm}" data-mob-idx="${idx}" data-field="gm" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2 text-center">
+            <button data-del-mob="${idx}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 font-bold" title="Rimuovi">&times;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderImmobiliareTable() {
+      const tbody = document.getElementById('tbody-imm');
+      tbody.innerHTML = '';
+      if (state.immobiliare.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Nessun immobile inserito. Clicca su "+ Aggiungi Immobile".</td></tr>`;
+        return;
+      }
+      state.immobiliare.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="px-3 py-2"><input type="text" value="${row.desc}" data-imm-idx="${idx}" data-field="desc" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2">
+            <select data-imm-idx="${idx}" data-field="cat" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="prima_casa" ${row.cat === 'prima_casa' ? 'selected' : ''}>Casa di abitazione</option>
+              <option value="altro" ${row.cat === 'altro' ? 'selected' : ''}>Altro immobile / Terreno</option>
+            </select>
+          </td>
+          <td class="px-3 py-2"><input type="number" min="0" step="0.01" value="${row.valoreImu}" data-imm-idx="${idx}" data-field="valoreImu" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2"><input type="number" min="0" max="100" step="0.01" value="${row.quota}" data-imm-idx="${idx}" data-field="quota" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2"><input type="number" min="0" step="0.01" value="${row.mutuo}" data-imm-idx="${idx}" data-field="mutuo" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-mono outline-none focus:ring-2 focus:ring-blue-600"></td>
+          <td class="px-3 py-2 text-center">
+            <button data-del-imm="${idx}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 font-bold" title="Rimuovi">&times;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function syncInputsFromState() {
+      setVal('num-componenti', state.nucleo.componenti);
+      setVal('num-figli', state.nucleo.figli);
+      setChecked('chk-genitori-lavoratori', state.nucleo.genitoriLavoratori);
+      setChecked('chk-minore-3-anni', state.nucleo.minore3Anni);
+      setVal('num-disabili', state.nucleo.disabili);
+
+      setVal('red-irpef', state.isr.irpef);
+      setVal('red-dipendente', state.isr.dipendente);
+      setVal('red-pensione', state.isr.pensione);
+      setVal('red-altri', state.isr.altri);
+      setVal('spese-affitto', state.isr.affitto);
+      setVal('spese-mantenimento', state.isr.mantenimento);
+      setVal('spese-disabilita', state.isr.disabilita);
+      setVal('spese-altre', state.isr.altreSpese);
+
+      setChecked('chk-incremento-immob', state.incrementoImmob);
+
+      setVal('inps-isr', state.inps.isr);
+      setVal('inps-isp', state.inps.isp);
+      setVal('inps-se', state.inps.se);
+      setVal('inps-isee', state.inps.isee);
+
+      const s = state.storico2026 || {};
+      setVal('st-protocollo', s.protocollo || '');
+      setVal('st-componenti', s.componenti || '');
+      setVal('st-se', s.se || '');
+      setVal('st-isr', s.isr || '');
+      setVal('st-isp', s.isp || '');
+      setVal('st-isee', s.isee || '');
+      setVal('st-mob', s.mob || '');
+      setVal('st-imm', s.imm || '');
+
+      setVal('param-aliquota-isp', state.params.aliquotaIsp);
+      setVal('param-esclusione-btp', state.params.esclusioneBtp);
+      setVal('param-fran-mob-base', state.params.franMobBase);
+      setVal('param-fran-mob-comp', state.params.franMobComp);
+      setVal('param-fran-mob-max', state.params.franMobMax);
+      setVal('param-fran-mob-figlio', state.params.franMobFiglio);
+      setVal('param-fran-casa', state.params.franCasa);
+      setVal('param-fran-casa-figlio', state.params.franCasaFiglio);
+      setVal('param-max-affitto', state.params.maxAffitto);
+      setVal('param-affitto-figlio', state.params.affittoFiglio);
+      setVal('param-max-dip', state.params.maxDip);
+      setVal('param-max-pen', state.params.maxPen);
+      setVal('param-tasso-fig', state.params.tassoFig);
+      setVal('param-magg-minore3', state.params.maggMinore3);
+      setVal('param-magg-disabile', state.params.maggDisabile);
+
+      renderMobiliareTable();
+      renderImmobiliareTable();
+    }
+
+    function recalculate() {
+      const p = state.params;
+      const n = state.nucleo;
+      const figliOltre2 = Math.max(0, n.figli - 2);
+
+      const seBase = getBaseScala(n.componenti);
+      let maggFigli = 0;
+      if (n.figli === 3) maggFigli = 0.20;
+      else if (n.figli === 4) maggFigli = 0.35;
+      else if (n.figli >= 5) maggFigli = 0.50;
+
+      const maggGenLav = n.genitoriLavoratori ? 0.20 : 0;
+      const maggMin3 = n.minore3Anni ? Number(p.maggMinore3) : 0;
+      const maggDis = n.disabili * Number(p.maggDisabile);
+
+      const seTot = Math.max(1, seBase + maggFigli + maggGenLav + maggMin3 + maggDis);
+
+      let saldoOrd = 0, gmOrd = 0, saldoBtp = 0, gmBtp = 0;
+      state.mobiliare.forEach(r => {
+        const q = Math.max(0, Math.min(100, Number(r.quota) || 0)) / 100;
+        const s = (Number(r.saldo) || 0) * q;
+        const g = (Number(r.gm) || 0) * q;
+        if (r.tipo === 'btp') {
+          saldoBtp += s;
+          gmBtp += g;
+        } else {
+          saldoOrd += s;
+          gmOrd += g;
+        }
+      });
+
+      const valOrdRil = state.incrementoImmob ? saldoOrd : Math.max(saldoOrd, gmOrd);
+      const valBtpRil = state.incrementoImmob ? saldoBtp : Math.max(saldoBtp, gmBtp);
+      const totaleMobLordo = valOrdRil + valBtpRil;
+      const esclusioneBtpEff = Math.min(valBtpRil, Number(p.esclusioneBtp) || 0);
+      const mobDopoBtp = Math.max(0, totaleMobLordo - esclusioneBtpEff);
+
+      const franMobBaseCalc = Math.min(
+        Number(p.franMobMax),
+        Number(p.franMobBase) + Math.max(0, n.componenti - 1) * Number(p.franMobComp)
+      );
+      const franMobTot = franMobBaseCalc + figliOltre2 * Number(p.franMobFiglio);
+      const mobNetto = Math.max(0, mobDopoBtp - franMobTot);
+
+      let casaLorda = 0, altriNetti = 0;
+      state.immobiliare.forEach(r => {
+        const q = Math.max(0, Math.min(100, Number(r.quota) || 0)) / 100;
+        const nettoImmobile = Math.max(0, (Number(r.valoreImu) || 0) - (Number(r.mutuo) || 0)) * q;
+        if (r.cat === 'prima_casa') {
+          casaLorda += nettoImmobile;
+        } else {
+          altriNetti += nettoImmobile;
+        }
+      });
+      const franCasaTot = Number(p.franCasa) + figliOltre2 * Number(p.franCasaFiglio);
+      const casaNetta = Math.max(0, casaLorda - franCasaTot);
+      const immNetto = casaNetta + altriNetti;
+
+      const isp = mobNetto + immNetto;
+
+      const redIrpef = Number(state.isr.irpef) || 0;
+      const franDip = Math.min(Number(p.maxDip), (Number(state.isr.dipendente) || 0) * 0.20);
+      const franPen = Math.min(Number(p.maxPen), (Number(state.isr.pensione) || 0) * 0.20);
+      const redAltri = Number(state.isr.altri) || 0;
+      const rendFig = mobNetto * (Number(p.tassoFig) / 100);
+
+      const maxAffittoEff = Number(p.maxAffitto) + figliOltre2 * Number(p.affittoFiglio);
+      const affittoAmmesso = Math.min(maxAffittoEff, Number(state.isr.affitto) || 0);
+      const altreSpeseTot = (Number(state.isr.mantenimento) || 0) + (Number(state.isr.disabilita) || 0) + (Number(state.isr.altreSpese) || 0);
+
+      const totDeduzioniIsr = franDip + franPen + affittoAmmesso + altreSpeseTot;
+      const isr = Math.max(0, (redIrpef + redAltri + rendFig) - totDeduzioniIsr);
+
+      const quotaIsp = isp * (Number(p.aliquotaIsp) / 100);
+      const ise = isr + quotaIsp;
+      const isee = ise / seTot;
+
+      lastCalc = { isr, mobNetto, immNetto, isp, ise, seTot, isee };
+
+      document.getElementById('top-isr').textContent = fmtEur(isr);
+      document.getElementById('top-isp').textContent = fmtEur(isp);
+      document.getElementById('top-se').textContent = fmtNum(seTot);
+      document.getElementById('top-isee').textContent = fmtEur(isee);
+      const topIseeMob = document.getElementById('top-isee-mob');
+      if (topIseeMob) topIseeMob.textContent = fmtEur(isee);
+
+      document.getElementById('badge-se').textContent = fmtNum(seTot);
+      document.getElementById('detail-se').innerHTML = `
+        <div>Base (${n.componenti} comp.): <strong>${fmtNum(seBase)}</strong></div>
+        ${maggFigli ? `<div>Maggiorazione figli (${n.figli}): <strong>+${fmtNum(maggFigli)}</strong></div>` : ''}
+        ${maggGenLav ? `<div>Genitori lavoratori / monogenitoriale: <strong>+${fmtNum(maggGenLav)}</strong></div>` : ''}
+        ${maggMin3 ? `<div>Figlio minore di 3 anni: <strong>+${fmtNum(maggMin3)}</strong></div>` : ''}
+        ${maggDis ? `<div>Componenti con disabilità (${n.disabili}): <strong>+${fmtNum(maggDis)}</strong></div>` : ''}
+      `;
+
+      document.getElementById('badge-isr').textContent = fmtEur(isr);
+      document.getElementById('calc-fran-dip').textContent = fmtEur(franDip);
+      document.getElementById('calc-fran-pen').textContent = fmtEur(franPen);
+      document.getElementById('calc-rendimento-fig').textContent = fmtEur(rendFig);
+      document.getElementById('calc-affitto-ammesso').textContent = fmtEur(affittoAmmesso);
+      document.getElementById('calc-tot-deduzioni-isr').textContent = fmtEur(totDeduzioniIsr);
+
+      document.getElementById('lbl-max-btp').textContent = Number(p.esclusioneBtp).toLocaleString('it-IT');
+      document.getElementById('badge-mob-netto').textContent = fmtEur(mobNetto);
+      document.getElementById('mob-lordo').textContent = fmtEur(totaleMobLordo);
+      document.getElementById('mob-esclusione-btp').textContent = `-${fmtEur(esclusioneBtpEff)}`;
+      document.getElementById('mob-franchigia').textContent = `-${fmtEur(franMobTot)}`;
+      document.getElementById('mob-netto').textContent = fmtEur(mobNetto);
+
+      document.getElementById('badge-imm-netto').textContent = fmtEur(immNetto);
+      document.getElementById('imm-casa-lorda').textContent = fmtEur(casaLorda);
+      document.getElementById('imm-franchigia-casa').textContent = `-${fmtEur(Math.min(casaLorda, franCasaTot))}`;
+      document.getElementById('imm-altri-netti').textContent = fmtEur(altriNetti);
+      document.getElementById('imm-netto').textContent = fmtEur(immNetto);
+
+      document.getElementById('sum-isr').textContent = fmtEur(isr);
+      document.getElementById('sum-isp').textContent = fmtEur(isp);
+      document.getElementById('sum-ise').textContent = fmtEur(ise);
+      document.getElementById('sum-se').textContent = fmtNum(seTot);
+      document.getElementById('sum-isee').textContent = fmtEur(isee);
+
+      document.getElementById('formula-espansa').innerHTML = `
+        ISE = ISR (${fmtEur(isr)}) + [${p.aliquotaIsp}% &times; ISP (${fmtEur(isp)})] = <strong>${fmtEur(ise)}</strong><br>
+        ISEE = ISE (${fmtEur(ise)}) &divide; SE (${fmtNum(seTot)}) = <strong class="text-blue-700">${fmtEur(isee)}</strong>
+      `;
+
+      const updateDiff = (calcVal, inpsStr, calcId, diffId, isEur = true) => {
+        document.getElementById(calcId).textContent = isEur ? fmtEur(calcVal) : fmtNum(calcVal);
+        const diffEl = document.getElementById(diffId);
+        if (inpsStr === '' || isNaN(Number(inpsStr))) {
+          diffEl.textContent = '—';
+          diffEl.className = 'px-4 py-3 text-right font-bold font-mono text-slate-400';
+          return;
+        }
+        const diff = calcVal - Number(inpsStr);
+        const sign = diff > 0 ? '+' : '';
+        diffEl.textContent = `${sign}${isEur ? fmtEur(diff) : fmtNum(diff)}`;
+        diffEl.className = `px-4 py-3 text-right font-bold font-mono ${Math.abs(diff) < 0.05 ? 'text-emerald-700' : 'text-amber-700'}`;
+      };
+
+      updateDiff(isr, state.inps.isr, 'cmp-calc-isr', 'cmp-diff-isr', true);
+      updateDiff(isp, state.inps.isp, 'cmp-calc-isp', 'cmp-diff-isp', true);
+      updateDiff(seTot, state.inps.se, 'cmp-calc-se', 'cmp-diff-se', false);
+      updateDiff(isee, state.inps.isee, 'cmp-calc-isee', 'cmp-diff-isee', true);
+
+      const ref2026 = state.storico2026 || {};
+      const rowsCmp = [
+        { label: 'ISR (Reddituale)', v26: Number(ref2026.isr) || 0, v27: isr, isEur: true },
+        { label: 'ISP Totale', v26: Number(ref2026.isp) || 0, v27: isp, isEur: true },
+        { label: 'Scala di Equivalenza (SE)', v26: Number(ref2026.se) || 0, v27: seTot, isEur: false },
+        { label: 'ISEE Finale', v26: Number(ref2026.isee) || 0, v27: isee, isEur: true, bold: true }
+      ];
+      const tbodyCmp = document.getElementById('tbody-confronto-2627');
+      if (tbodyCmp) {
+        tbodyCmp.innerHTML = rowsCmp.map(r => {
+          const diff = r.v27 - r.v26;
+          const pct = r.v26 > 0 ? ((diff / r.v26) * 100) : 0;
+          const sign = diff > 0 ? '+' : '';
+          const color = diff > 0 ? 'text-rose-700' : diff < 0 ? 'text-emerald-700' : 'text-slate-500';
+          return `
+            <tr class="${r.bold ? 'bg-indigo-50/40 font-bold' : ''}">
+              <td class="px-4 py-2.5 text-slate-800">${r.label}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-slate-700">${r.isEur ? fmtEur(r.v26) : fmtNum(r.v26)}</td>
+              <td class="px-4 py-2.5 text-right font-mono text-slate-900">${r.isEur ? fmtEur(r.v27) : fmtNum(r.v27)}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-semibold ${color}">${sign}${r.isEur ? fmtEur(diff) : fmtNum(diff)}</td>
+              <td class="px-4 py-2.5 text-right font-mono font-semibold ${color}">${r.v26 > 0 ? `${sign}${fmtNum(pct, 1)}%` : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function bindInput(id, setter) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+        setter(val);
+        recalculate();
+      });
+    }
+
+    bindInput('num-componenti', v => state.nucleo.componenti = parseInt(v) || 1);
+    bindInput('num-figli', v => state.nucleo.figli = parseInt(v) || 0);
+    bindInput('chk-genitori-lavoratori', v => state.nucleo.genitoriLavoratori = v);
+    bindInput('chk-minore-3-anni', v => state.nucleo.minore3Anni = v);
+    bindInput('num-disabili', v => state.nucleo.disabili = parseInt(v) || 0);
+
+    bindInput('red-irpef', v => state.isr.irpef = v);
+    bindInput('red-dipendente', v => state.isr.dipendente = v);
+    bindInput('red-pensione', v => state.isr.pensione = v);
+    bindInput('red-altri', v => state.isr.altri = v);
+    bindInput('spese-affitto', v => state.isr.affitto = v);
+    bindInput('spese-mantenimento', v => state.isr.mantenimento = v);
+    bindInput('spese-disabilita', v => state.isr.disabilita = v);
+    bindInput('spese-altre', v => state.isr.altreSpese = v);
+
+    bindInput('chk-incremento-immob', v => state.incrementoImmob = v);
+
+    bindInput('inps-isr', v => state.inps.isr = v);
+    bindInput('inps-isp', v => state.inps.isp = v);
+    bindInput('inps-se', v => state.inps.se = v);
+    bindInput('inps-isee', v => state.inps.isee = v);
+
+    bindInput('st-protocollo', v => state.storico2026.protocollo = v);
+    bindInput('st-componenti', v => state.storico2026.componenti = v);
+    bindInput('st-se', v => state.storico2026.se = v);
+    bindInput('st-isr', v => state.storico2026.isr = v);
+    bindInput('st-isp', v => state.storico2026.isp = v);
+    bindInput('st-isee', v => state.storico2026.isee = v);
+    bindInput('st-mob', v => state.storico2026.mob = v);
+    bindInput('st-imm', v => state.storico2026.imm = v);
+
+    function parseItalianNumber(str) {
+      if (!str) return '';
+      const cleaned = str.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+      const n = parseFloat(cleaned);
+      return Number.isFinite(n) ? n.toFixed(2) : '';
+    }
+
+    function extractDsuFieldsFromText(text) {
+      const extracted = {};
+      const matchProtocollo = text.match(/INPS[- ]?ISEE[- ]?\d{4}[- ]?[A-Z0-9-]+/i);
+      if (matchProtocollo) extracted.protocollo = matchProtocollo[0];
+
+      const matchComp = text.match(/(?:numero\s+componenti|componenti\s+del\s+nucleo)[^\d]{0,20}(\d{1,2})/i);
+      if (matchComp) extracted.componenti = matchComp[1];
+
+      const matchSe = text.match(/(?:scala\s+di\s+equivalenza|parametro\s+scala)[^\d]{0,25}(\d[.,]\d{2})/i);
+      if (matchSe) extracted.se = parseItalianNumber(matchSe[1]);
+
+      const matchIsr = text.match(/\bISR\b[^\d]{0,30}([\d.]+,\d{2})/i) || text.match(/situazione\s+reddituale[^\d]{0,30}([\d.]+,\d{2})/i);
+      if (matchIsr) extracted.isr = parseItalianNumber(matchIsr[1]);
+
+      const matchIsp = text.match(/\bISP\b[^\d]{0,30}([\d.]+,\d{2})/i) || text.match(/situazione\s+patrimoniale[^\d]{0,30}([\d.]+,\d{2})/i);
+      if (matchIsp) extracted.isp = parseItalianNumber(matchIsp[1]);
+
+      const matchIsee = text.match(/ISEE(?:\s+ordinario)?[^\d]{0,35}([\d.]+,\d{2})/i);
+      if (matchIsee) extracted.isee = parseItalianNumber(matchIsee[1]);
+
+      const matchMob = text.match(/patrimonio\s+mobiliare[^\d]{0,30}([\d.]+,\d{2})/i);
+      if (matchMob) extracted.mob = parseItalianNumber(matchMob[1]);
+
+      const matchImm = text.match(/patrimonio\s+immobiliare[^\d]{0,30}([\d.]+,\d{2})/i);
+      if (matchImm) extracted.imm = parseItalianNumber(matchImm[1]);
+
+      return extracted;
+    }
+
+    function applyExtractedStorico(extracted, sourceName) {
+      if (!state.storico2026) state.storico2026 = {};
+      const fieldLabels = {
+        protocollo: 'Protocollo',
+        componenti: 'Componenti',
+        se: 'Scala (SE)',
+        isr: 'ISR',
+        isp: 'ISP',
+        isee: 'ISEE',
+        mob: 'Patrimonio Mobiliare',
+        imm: 'Patrimonio Immobiliare'
+      };
+      const found = [];
+
+      Object.entries(fieldLabels).forEach(([key, label]) => {
+        if (extracted[key] !== undefined && extracted[key] !== '') {
+          state.storico2026[key] = extracted[key];
+          setVal(`st-${key}`, extracted[key]);
+          found.push(`<strong>${label}:</strong> ${extracted[key]}`);
+        }
+      });
+
+      const statusEl = document.getElementById('pdf-parse-status');
+      if (found.length > 0) {
+        saveLocal();
+        if (statusEl) {
+          statusEl.className = 'mb-6 p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-sm';
+          statusEl.innerHTML = `<div class="font-bold mb-1">Documento "${sourceName}" letto e salvato in localStorage (${found.length} campi estratti):</div><div>${found.join(' &bull; ')}</div>`;
+        }
+        showToast(`Estratti e salvati ${found.length} campi dal documento.`);
+      } else {
+        if (statusEl) {
+          statusEl.className = 'mb-6 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-sm';
+          statusEl.innerHTML = `Nessun campo numerico riconosciuto automaticamente in <strong>${sourceName}</strong> (potrebbe essere una scansione immagine). Puoi inserire i valori manualmente nei campi qui sotto.`;
+        }
+      }
+    }
+
+    async function handleStoricoFile(file) {
+      if (!file) return;
+      const statusEl = document.getElementById('pdf-parse-status');
+      try {
+        if (file.name.toLowerCase().endsWith('.json')) {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          applyExtractedStorico(parsed.storico2026 || parsed, file.name);
+          return;
+        }
+        if (file.name.toLowerCase().endsWith('.txt')) {
+          const text = await file.text();
+          applyExtractedStorico(extractDsuFieldsFromText(text), file.name);
+          return;
+        }
+        if (typeof pdfjsLib === 'undefined') {
+          throw new Error('Libreria PDF.js non disponibile offline o bloccata dal browser.');
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(it => it.str).join(' ') + '\n';
+        }
+        applyExtractedStorico(extractDsuFieldsFromText(fullText), file.name);
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'mb-6 p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 text-sm';
+          statusEl.textContent = `Impossibile leggere automaticamente il documento: ${err.message}. Puoi inserire i valori manualmente nei campi qui sotto.`;
+        }
+        showToast('Errore lettura documento.', 'error');
+      }
+    }
+
+    const dropzone = document.getElementById('pdf-dropzone');
+    const fileInput = document.getElementById('pdf-file-input');
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-blue-600', 'bg-blue-50/40');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-blue-600', 'bg-blue-50/40');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-blue-600', 'bg-blue-50/40');
+        handleStoricoFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener('change', (e) => handleStoricoFile(e.target.files[0]));
+    }
+
+    const btnSaveStorico = document.getElementById('btn-save-storico');
+    if (btnSaveStorico) btnSaveStorico.addEventListener('click', saveLocal);
+
+    const btnUsaBase2027 = document.getElementById('btn-usa-base-2027');
+    if (btnUsaBase2027) {
+      btnUsaBase2027.addEventListener('click', () => {
+        const s = state.storico2026 || {};
+        if (s.componenti) state.nucleo.componenti = parseInt(s.componenti) || 1;
+        if (s.isr) state.isr.irpef = parseFloat(s.isr) || 0;
+        if (s.mob) state.mobiliare = [{ id: Date.now(), desc: 'Base da Storico 2026 (da aggiornare al 2025)', tipo: 'ordinario', quota: 100, saldo: parseFloat(s.mob) || 0, gm: parseFloat(s.mob) || 0 }];
+        if (s.imm) state.immobiliare = [{ id: Date.now() + 1, desc: 'Base da Storico 2026 (da aggiornare al 2025)', cat: 'prima_casa', valoreImu: parseFloat(s.imm) || 0, quota: 100, mutuo: 0 }];
+        syncInputsFromState();
+        recalculate();
+        saveLocal();
+        switchTab('nucleo');
+        showToast('Dati 2026 caricati come base per il calcolo 2027.');
+      });
+    }
+
+    const paramMap = {
+      'param-aliquota-isp': 'aliquotaIsp',
+      'param-esclusione-btp': 'esclusioneBtp',
+      'param-fran-mob-base': 'franMobBase',
+      'param-fran-mob-comp': 'franMobComp',
+      'param-fran-mob-max': 'franMobMax',
+      'param-fran-mob-figlio': 'franMobFiglio',
+      'param-fran-casa': 'franCasa',
+      'param-fran-casa-figlio': 'franCasaFiglio',
+      'param-max-affitto': 'maxAffitto',
+      'param-affitto-figlio': 'affittoFiglio',
+      'param-max-dip': 'maxDip',
+      'param-max-pen': 'maxPen',
+      'param-tasso-fig': 'tassoFig',
+      'param-magg-minore3': 'maggMinore3',
+      'param-magg-disabile': 'maggDisabile'
+    };
+    Object.entries(paramMap).forEach(([id, key]) => {
+      bindInput(id, v => state.params[key] = parseFloat(v) || 0);
+    });
+
+    document.getElementById('btn-reset-params').addEventListener('click', () => {
+      state.params = { ...DEFAULT_PARAMS };
+      syncInputsFromState();
+      recalculate();
+      showToast('Parametri ripristinati ai valori DPCM 159/2013 vigenti.', 'info');
+    });
+
+    document.getElementById('tbody-mob').addEventListener('input', (e) => {
+      const idx = e.target.dataset.mobIdx;
+      const field = e.target.dataset.field;
+      if (idx !== undefined && field) {
+        state.mobiliare[idx][field] = e.target.value;
+        recalculate();
+      }
+    });
+    document.getElementById('tbody-mob').addEventListener('click', (e) => {
+      const del = e.target.dataset.delMob;
+      if (del !== undefined) {
+        state.mobiliare.splice(parseInt(del), 1);
+        renderMobiliareTable();
+        recalculate();
+      }
+    });
+    document.getElementById('btn-add-mob').addEventListener('click', () => {
+      state.mobiliare.push({ id: Date.now(), desc: 'Nuovo Rapporto', tipo: 'ordinario', quota: 100, saldo: 0, gm: 0 });
+      renderMobiliareTable();
+      recalculate();
+    });
+
+    document.getElementById('tbody-imm').addEventListener('input', (e) => {
+      const idx = e.target.dataset.immIdx;
+      const field = e.target.dataset.field;
+      if (idx !== undefined && field) {
+        state.immobiliare[idx][field] = e.target.value;
+        recalculate();
+      }
+    });
+    document.getElementById('tbody-imm').addEventListener('click', (e) => {
+      const del = e.target.dataset.delImm;
+      if (del !== undefined) {
+        state.immobiliare.splice(parseInt(del), 1);
+        renderImmobiliareTable();
+        recalculate();
+      }
+    });
+    document.getElementById('btn-add-imm').addEventListener('click', () => {
+      state.immobiliare.push({ id: Date.now(), desc: 'Casa di abitazione', cat: 'prima_casa', valoreImu: 0, quota: 100, mutuo: 0 });
+      renderImmobiliareTable();
+      recalculate();
+    });
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        showToast('Dati salvati localmente nel browser.');
+      } catch (err) {
+        showToast('Errore durante il salvataggio locale.', 'error');
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `isee-2027-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON esportato.');
+    }
+
+    function importJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.params && parsed.nucleo) {
+            state = parsed;
+            syncInputsFromState();
+            recalculate();
+            showToast('Backup JSON importato con successo.');
+          } else {
+            showToast('File JSON non valido.', 'error');
+          }
+        } catch {
+          showToast('Errore lettura file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        params: { ...DEFAULT_PARAMS },
+        storico2026: { protocollo: '', componenti: 1, se: 1.00, isr: 0, isp: 0, isee: 0, mob: 0, imm: 0 },
+        nucleo: { componenti: 1, figli: 0, genitoriLavoratori: false, minore3Anni: false, disabili: 0 },
+        isr: { irpef: 0, dipendente: 0, pensione: 0, altri: 0, affitto: 0, mantenimento: 0, disabilita: 0, altreSpese: 0 },
+        incrementoImmob: false,
+        mobiliare: [{ id: 1, desc: 'Conto Corrente Principale', tipo: 'ordinario', quota: 100, saldo: 0, gm: 0 }],
+        immobiliare: [],
+        inps: { isr: '', isp: '', se: '', isee: '' }
+      };
+      syncInputsFromState();
+      recalculate();
+      showToast('Dati ripristinati ai valori iniziali.', 'info');
+    }
+
+    document.getElementById('btn-save-side').addEventListener('click', saveLocal);
+    document.getElementById('btn-save-mob').addEventListener('click', saveLocal);
+    document.getElementById('btn-export-side').addEventListener('click', exportJson);
+    document.getElementById('btn-export-mob').addEventListener('click', exportJson);
+    document.getElementById('input-import-side').addEventListener('change', e => importJson(e.target.files[0]));
+    document.getElementById('btn-reset-side').addEventListener('click', resetAll);
+    document.getElementById('btn-reset-mob').addEventListener('click', resetAll);
+
+    (function init() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.params && parsed.nucleo) {
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Impossibile leggere localStorage:', e);
+      }
+      switchTab('nucleo');
+      syncInputsFromState();
+      recalculate();
+    })();
+  </script>
+</body>
+</html>
