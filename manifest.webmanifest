@@ -1,0 +1,32 @@
+{
+  "name": "ISEE 2027 & Giacenza Media",
+  "short_name": "ISEE 2027",
+  "description": "Calcolatore ISEE 2027 e Giacenza Media da estratto conto bancario. 100% locale, privato e offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#dcebff",
+  "theme_color": "#007aff",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
